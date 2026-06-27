@@ -1,0 +1,11 @@
+{
+  "seriesId": "luma-little-star",
+  "characterStyleId": "luma-v1",
+  "visualStyleId": "soft-night-storybook-v1",
+  "continuityRules": [
+    "Luma is always a small golden star with a gentle face and soft glowing rays.",
+    "The palette stays in soft night blues, lavender clouds, warm moonlight, and golden highlights.",
+    "Each episode ends with a simple emotional lesson for young social-story viewers.",
+    "Captions stay large, centered, and readable in vertical social format."
+  ]
+}
