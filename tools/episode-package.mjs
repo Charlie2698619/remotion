@@ -59,6 +59,21 @@ export const episodePackageSchema = z.object({
   scenes: z.array(sceneSchema).min(1),
 });
 
+export const episodeRegistrySchema = z.object({
+  seriesSlug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  seriesId: z.string().min(1),
+  episodes: z.array(
+    z.object({
+      episodeId: z.string().min(1),
+      title: z.string().min(1),
+      status: z.enum(["draft", "ready", "rendered"]),
+      projectPath: z.string().min(1),
+      audioPath: z.string().min(1).optional(),
+      renderPath: z.string().min(1).optional(),
+    }),
+  ),
+});
+
 const rel = (repoRoot, targetPath) =>
   path.relative(repoRoot, targetPath).split(path.sep).join("/");
 
@@ -94,6 +109,30 @@ const requireFile = async ({ filePath, label }) => {
   }
 };
 
+export const resolveEpisodeRegistryPath = ({ repoRoot, series }) =>
+  path.join(repoRoot, "projects", series, "episodes.json");
+
+export const loadEpisodeRegistry = async ({ repoRoot, series }) => {
+  const registryPath = resolveEpisodeRegistryPath({ repoRoot, series });
+  const payload = await readJson(registryPath);
+  const result = episodeRegistrySchema.safeParse(payload);
+
+  if (!result.success) {
+    const details = result.error.issues
+      .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
+      .join("; ");
+    throw new Error(`Invalid episode registry ${registryPath}: ${details}`);
+  }
+  if (result.data.seriesSlug !== series) {
+    throw new Error(`Episode registry seriesSlug must be ${series}`);
+  }
+
+  return {
+    registry: result.data,
+    registryPath,
+  };
+};
+
 export const resolveDefaultRenderPaths = ({
   projectPath,
   repoRoot,
@@ -123,7 +162,12 @@ export const resolveDefaultRenderPaths = ({
   };
 };
 
-export const validateEpisodePackage = async ({ projectPath, repoRoot }) => {
+export const validateEpisodePackage = async ({
+  projectPath,
+  repoRoot,
+  enforceProjectStructure = true,
+  enforceRegistry = enforceProjectStructure,
+}) => {
   const resolvedProjectPath = path.resolve(repoRoot, projectPath);
   const payload = await readJson(resolvedProjectPath);
   const result = episodePackageSchema.safeParse(payload);
@@ -139,11 +183,32 @@ export const validateEpisodePackage = async ({ projectPath, repoRoot }) => {
   assertPresetMatches(episode);
   assertSceneTimingMatches(episode);
 
+  const projectContext = enforceProjectStructure
+    ? assertProjectStructure({
+        projectPath: resolvedProjectPath,
+        repoRoot,
+        episode,
+      })
+    : null;
+
   const paths = resolveDefaultRenderPaths({
     projectPath: resolvedProjectPath,
     repoRoot,
     episode,
   });
+  if (projectContext) {
+    assertNarrationPath({ episode, projectContext });
+  }
+
+  const registryEntry =
+    enforceRegistry && projectContext
+      ? await assertRegisteredEpisode({
+          repoRoot,
+          projectContext,
+          episode,
+        })
+      : null;
+
   await requireFile({
     filePath: paths.audioPath,
     label: "Missing narration audio asset",
@@ -154,6 +219,8 @@ export const validateEpisodePackage = async ({ projectPath, repoRoot }) => {
     projectPath: resolvedProjectPath,
     audioPath: paths.audioPath,
     expectedDurationSeconds: episode.durationFrames / episode.fps,
+    registryEntry,
+    series: projectContext?.series,
   };
 };
 
@@ -206,6 +273,53 @@ const assertSceneTimingMatches = (episode) => {
       `durationFrames must equal the sum of scene durationFrames (${sceneFrames})`,
     );
   }
+};
+
+const assertProjectStructure = ({ projectPath, repoRoot, episode }) => {
+  const relativeProjectPath = rel(repoRoot, projectPath);
+  const segments = relativeProjectPath.split("/");
+  const isCanonical =
+    segments.length === 4 &&
+    segments[0] === "projects" &&
+    segments[2] === episode.episodeId &&
+    segments[3] === "project.json";
+
+  if (!isCanonical) {
+    throw new Error(
+      "Episode package must live at projects/<series>/<episodeId>/project.json",
+    );
+  }
+
+  return {
+    series: segments[1],
+    relativeProjectPath,
+  };
+};
+
+const assertNarrationPath = ({ episode, projectContext }) => {
+  const expectedNarration = `projects/${projectContext.series}/${episode.episodeId}/audio/narration.wav`;
+  if (episode.audio.narration !== expectedNarration) {
+    throw new Error(`audio.narration must be ${expectedNarration}`);
+  }
+};
+
+const assertRegisteredEpisode = async ({ repoRoot, projectContext, episode }) => {
+  const { registry } = await loadEpisodeRegistry({
+    repoRoot,
+    series: projectContext.series,
+  });
+  const entry = registry.episodes.find(
+    (candidate) => candidate.episodeId === episode.episodeId,
+  );
+  if (!entry) {
+    throw new Error(`${episode.episodeId} must be registered in episodes.json`);
+  }
+  if (entry.projectPath !== projectContext.relativeProjectPath) {
+    throw new Error(
+      `${episode.episodeId} registry projectPath must be ${projectContext.relativeProjectPath}`,
+    );
+  }
+  return entry;
 };
 
 const buildValidationReport = ({ probe, outputPath, episode, repoRoot }) => {

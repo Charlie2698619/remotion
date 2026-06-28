@@ -84,12 +84,9 @@ const runRender = async ({
 };
 
 const cli = parseCli();
-const projectPath = cli.positionals[0];
-
-if (!projectPath) {
-  console.error("Usage: node tools/render-episode.mjs <project.json> [--out file.mp4]");
-  process.exit(1);
-}
+const defaultProjectPath =
+  "projects/luma/episode-001-kindness-in-the-rain/project.json";
+const projectPath = cli.positionals[0] ?? defaultProjectPath;
 
 try {
   const repoRoot = process.cwd();

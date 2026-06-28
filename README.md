@@ -1,43 +1,95 @@
 # Remotion Social Video Prototype
 
-This repo contains a Remotion-first prototype for producing a vertical social video from a structured episode package.
+This repo uses Remotion Studio for preview and CLI tools for episode creation, validation, and rendering. The source of truth for content is each episode's `project.json`.
 
-## Commands
-
-Install dependencies:
+## Install
 
 ```console
 npm i
 ```
 
-Open Remotion Studio:
+## Create A New Episode
 
 ```console
-npm run dev
+npm run new:episode -- --series luma --id episode-002-kindness-at-dawn --title "Kindness at Dawn"
 ```
 
-Validate the committed episode package:
+This creates:
+
+```text
+projects/luma/episode-002-kindness-at-dawn/project.json
+projects/luma/episode-002-kindness-at-dawn/studio-notes.md
+public/projects/luma/episode-002-kindness-at-dawn/audio/
+```
+
+It also registers the episode in:
+
+```text
+projects/luma/episodes.json
+```
+
+Edit `project.json`, then add narration audio at:
+
+```text
+public/projects/luma/episode-002-kindness-at-dawn/audio/narration.wav
+```
+
+## Preview In Remotion Studio
+
+Open the default episode:
+
+```console
+npm run studio:episode
+```
+
+Open a specific episode package:
+
+```console
+npm run studio:episode -- --props=projects/luma/episode-002-kindness-at-dawn/project.json
+```
+
+In Studio, select the `HybridEpisode` composition. Remotion watches the props file, so saved JSON changes are applied while Studio is open.
+
+## Validate
+
+Validate the default episode:
 
 ```console
 npm run validate:episode
 ```
 
-Render the episode and write an ffprobe-backed validation report:
+Validate a specific episode:
+
+```console
+npm run validate:episode -- projects/luma/episode-002-kindness-at-dawn/project.json
+```
+
+Validation checks:
+
+1. Episode JSON shape.
+2. Canonical folder structure: `projects/<series>/<episodeId>/project.json`.
+3. Episode registration in `projects/<series>/episodes.json`.
+4. Scene timing equals total composition duration.
+5. Narration audio exists under the matching `public/projects/<series>/<episodeId>/audio/` folder.
+
+## Render
+
+Render the default episode:
 
 ```console
 npm run render:episode
 ```
 
-The default render target is:
+Render a specific episode:
 
 ```console
-projects/luma/episode-001-kindness-in-the-rain/renders/episode-001-kindness-in-the-rain.mp4
+npm run render:episode -- projects/luma/episode-002-kindness-at-dawn/project.json
 ```
 
-Override the output path when needed:
+Override the output path:
 
 ```console
-npm run render:episode -- --out projects/luma/episode-001-kindness-in-the-rain/renders/review.mp4
+npm run render:episode -- projects/luma/episode-002-kindness-at-dawn/project.json --out projects/luma/episode-002-kindness-at-dawn/renders/review.mp4
 ```
 
 If Chrome is not auto-detected, set:
@@ -46,12 +98,13 @@ If Chrome is not auto-detected, set:
 REMOTION_BROWSER_EXECUTABLE=/path/to/chrome npm run render:episode
 ```
 
-## Production Gate
+The render command writes an ffprobe-backed validation report next to the MP4.
 
-`npm run render:episode` performs three checks before handing back an MP4:
+## Project Boundaries
 
-1. Validates the JSON episode package shape.
-2. Confirms scene timing equals the composition duration and narration audio exists under `public/`.
-3. Probes the rendered MP4 for expected dimensions, frame rate, duration, and audio stream.
-
-Generated renders are ignored by Git. Source packages, code, and required audio assets are versioned.
+- `src/` is the Remotion render engine.
+- `projects/` stores editable episode content and registry files.
+- `public/` stores required render input assets.
+- `projects/**/renders/` stores generated output and is ignored by Git.
+- `tools/` owns CLI workflow automation.
+- `tests/` verifies package structure, validation, and scaffolding behavior.

@@ -6,12 +6,9 @@ import {
   validateEpisodePackage,
 } from "./episode-package.mjs";
 
-const projectPath = process.argv[2];
-
-if (!projectPath) {
-  console.error("Usage: node tools/validate-episode.mjs <project.json>");
-  process.exit(1);
-}
+const defaultProjectPath =
+  "projects/luma/episode-001-kindness-in-the-rain/project.json";
+const projectPath = process.argv[2] ?? defaultProjectPath;
 
 try {
   const repoRoot = process.cwd();
@@ -28,6 +25,8 @@ try {
         status: "valid",
         episodeId: result.episode.episodeId,
         title: result.episode.title,
+        series: result.series,
+        registryStatus: result.registryEntry?.status,
         durationSeconds: result.expectedDurationSeconds,
         audioPath: path.relative(repoRoot, paths.audioPath),
         defaultOutputPath: path.relative(repoRoot, paths.outputPath),

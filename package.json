@@ -27,8 +27,10 @@
     "upgrade": "remotion upgrade",
     "lint": "eslint src tools tests && tsc",
     "test": "node --test tests/*.test.mjs",
-    "validate:episode": "node tools/validate-episode.mjs projects/luma/episode-001-kindness-in-the-rain/project.json",
-    "render:episode": "node tools/render-episode.mjs projects/luma/episode-001-kindness-in-the-rain/project.json"
+    "new:episode": "node tools/new-episode.mjs",
+    "studio:episode": "remotion studio src/index.ts",
+    "validate:episode": "node tools/validate-episode.mjs",
+    "render:episode": "node tools/render-episode.mjs"
   },
   "sideEffects": [
     "*.css"

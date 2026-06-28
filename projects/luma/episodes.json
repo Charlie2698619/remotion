@@ -1,0 +1,14 @@
+{
+  "seriesSlug": "luma",
+  "seriesId": "luma-little-star",
+  "episodes": [
+    {
+      "episodeId": "episode-001-kindness-in-the-rain",
+      "title": "Luma and the Rainy Night",
+      "status": "rendered",
+      "projectPath": "projects/luma/episode-001-kindness-in-the-rain/project.json",
+      "audioPath": "public/projects/luma/episode-001-kindness-in-the-rain/audio/narration.wav",
+      "renderPath": "projects/luma/episode-001-kindness-in-the-rain/renders/episode-001-kindness-in-the-rain.mp4"
+    }
+  ]
+}

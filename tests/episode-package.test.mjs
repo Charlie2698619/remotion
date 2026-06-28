@@ -53,13 +53,28 @@ test("validates the committed episode package and resolves render paths", async 
   );
 });
 
+test("rejects packages outside the canonical project folder", async () => {
+  const variantPath = await writeProjectVariant((project) => {
+    project.title = "Misplaced package";
+  });
+
+  await assert.rejects(
+    validateEpisodePackage({ projectPath: variantPath, repoRoot }),
+    /must live at projects\/<series>\/<episodeId>\/project.json/,
+  );
+});
+
 test("rejects packages where scene timing does not match composition timing", async () => {
   const variantPath = await writeProjectVariant((project) => {
     project.durationFrames += 1;
   });
 
   await assert.rejects(
-    validateEpisodePackage({ projectPath: variantPath, repoRoot }),
+    validateEpisodePackage({
+      projectPath: variantPath,
+      repoRoot,
+      enforceProjectStructure: false,
+    }),
     /durationFrames must equal the sum of scene durationFrames/,
   );
 });
@@ -70,7 +85,11 @@ test("rejects packages with missing narration audio", async () => {
   });
 
   await assert.rejects(
-    validateEpisodePackage({ projectPath: variantPath, repoRoot }),
+    validateEpisodePackage({
+      projectPath: variantPath,
+      repoRoot,
+      enforceProjectStructure: false,
+    }),
     /Missing narration audio asset/,
   );
 });
